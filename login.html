@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Myxolidian</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/style.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .login-container { max-width: 400px; margin-top: 10%; }
+    </style>
+</head>
+<body>
+
+<div class="container d-flex justify-content-center">
+    <div class="card shadow login-container p-4 w-100">
+        <h3 class="text-center mb-4 fw-bold text-primary">Myxolidian</h3>
+        <p class="text-muted text-center">Inventory Management LIFO</p>
+        
+        <form id="formLogin">
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="username" required placeholder="Masukkan username">
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" required placeholder="Masukkan password">
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-2">Login</button>
+        </form>
+        
+        <div id="pesanError" class="alert alert-danger mt-3 d-none text-center" role="alert"></div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const usernameInput = document.getElementById('username').value;
+        const passwordInput = document.getElementById('password').value;
+        const pesanError = document.getElementById('pesanError');
+
+        // Kirim data login ke API FastAPI
+        try {
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: usernameInput, password: passwordInput })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                // Jika sukses, simpan status login sederhana di browser dan masuk ke dashboard
+                localStorage.setItem('isLoggedIn', 'true');
+                window.location.href = '/dashboard';
+            } else {
+                // Jika gagal, munculkan pesan error
+                pesanError.textContent = data.detail;
+                pesanError.classList.remove('d-none');
+            }
+        } catch (error) {
+            pesanError.textContent = "Gagal terhubung ke server.";
+            pesanError.classList.remove('d-none');
+        }
+    });
+</script>
+</body>
+</html>

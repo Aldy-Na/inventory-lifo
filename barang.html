@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Barang - Myxolidian</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-primary" href="/dashboard">Myxolidian</a>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/barang">Data Barang</a></li>
+                <li class="nav-item"><a class="nav-link" href="/masuk">Barang Masuk</a></li>
+                <li class="nav-item"><a class="nav-link" href="/keluar">Barang Keluar</a></li>
+                <li class="nav-item"><a class="nav-link" href="/transaksi">Riwayat</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Manajemen Data Barang</h2>
+        <button class="btn btn-primary" onclick="bukaModalTambah()">+ Tambah Barang</button>
+    </div>
+
+    <div class="card shadow-sm p-3">
+        <table class="table table-striped align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Kode</th>
+                    <th>Nama Barang</th>
+                    <th>Kategori</th>
+                    <th>Harga Jual</th>
+                    <th>Total Stok</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabelBarang">
+                <!-- Data Otomatis diisi oleh JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL FORM (TAMBAH / EDIT) -->
+<div class="modal fade" id="modalBarang" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Tambah Barang</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formBarang">
+                <input type="hidden" id="barangId">
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label">Kode Barang</label><input type="text" id="kode" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">Nama Barang</label><input type="text" id="nama" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">Kategori</label><input type="text" id="kategori" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label">Harga</label><input type="number" id="harga" class="form-control" required></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    if (localStorage.getItem('isLoggedIn') !== 'true') window.location.href = '/';
+
+    let bsModal = new bootstrap.Modal(document.getElementById('modalBarang'));
+
+    async function muatBarang() {
+        const res = await fetch('/api/barang/');
+        const data = await res.json();
+        let html = '';
+        data.forEach(b => {
+            html += `<tr>
+                <td>${b.id}</td>
+                <td><strong>${b.kode}</strong></td>
+                <td>${b.nama}</td>
+                <td><span class="badge bg-secondary">${b.kategori || '-'}</span></td>
+                <td>Rp ${b.harga.toLocaleString()}</td>
+                <td><span class="fw-bold ${b.stok > 0 ? 'text-success':'text-danger'}">${b.stok}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-warning" onclick="bukaModalEdit(${b.id}, '${b.kode}', '${b.nama}', '${b.kategori}', ${b.harga})">Edit</button>
+                    <button class="btn btn-sm btn-danger" onclick="hapusBarang(${b.id})">Hapus</button>
+                </td>
+            </tr>`;
+        });
+        document.getElementById('tabelBarang').innerHTML = html;
+    }
+
+    function bukaModalTambah() {
+        document.getElementById('formBarang').reset();
+        document.getElementById('barangId').value = '';
+        document.getElementById('modalTitle').textContent = 'Tambah Barang';
+        bsModal.show();
+    }
+
+    function bukaModalEdit(id, kode, nama, kategori, harga) {
+        document.getElementById('barangId').value = id;
+        document.getElementById('kode').value = kode;
+        document.getElementById('nama').value = nama;
+        document.getElementById('kategori').value = kategori === 'null' ? '' : kategori;
+        document.getElementById('harga').value = harga;
+        document.getElementById('modalTitle').textContent = 'Edit Barang';
+        bsModal.show();
+    }
+
+    document.getElementById('formBarang').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('barangId').value;
+        const payload = {
+            kode: document.getElementById('kode').value,
+            nama: document.getElementById('nama').value,
+            kategori: document.getElementById('kategori').value,
+            harga: parseInt(document.getElementById('harga').value)
+        };
+
+        const url = id ? `/api/barang/${id}` : '/api/barang/';
+        const method = id ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (res.ok) { bsModal.hide(); muatBarang(); } else { alert((await res.json()).detail); }
+    });
+
+    async function hapusBarang(id) {
+        if (confirm('Hapus barang ini?')) {
+            const res = await fetch(`/api/barang/${id}`, { method: 'DELETE' });
+            if (res.ok) muatBarang(); else alert((await res.json()).detail);
+        }
+    }
+
+    window.onload = muatBarang;
+</script>
+</body>
+</html>

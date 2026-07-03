@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barang Keluar - Myxolidian</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-primary" href="/dashboard">Myxolidian</a>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/barang">Data Barang</a></li>
+                <li class="nav-item"><a class="nav-link" href="/masuk">Barang Masuk</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/keluar">Barang Keluar</a></li>
+                <li class="nav-item"><a class="nav-link" href="/transaksi">Riwayat</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card shadow p-4">
+        <h3 class="fw-bold mb-4 text-danger">Form Barang Keluar (LIFO)</h3>
+        <form id="formKeluar">
+            <div class="mb-3">
+                <label class="form-label">Pilih Barang</label>
+                <select id="barangId" class="form-select" required></select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Tanggal Keluar</label>
+                <input type="date" id="tanggal" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Jumlah Keluar</label>
+                <input type="number" id="jumlah" class="form-control" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-danger w-100 mt-2">Simpan Transaksi Keluar</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    if (localStorage.getItem('isLoggedIn') !== 'true') window.location.href = '/';
+
+    async function dapatkanPilihanBarang() {
+        const res = await fetch('/api/barang/');
+        const barang = await res.json();
+        let options = '<option value="">-- Pilih Barang (Cek Stok) --</option>';
+        barang.forEach(b => { options += `<option value="${b.id}">${b.kode} - ${b.nama} (Stok: ${b.stok})</option>`; });
+        document.getElementById('barangId').innerHTML = options;
+    }
+
+    document.getElementById('formKeluar').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            barang_id: parseInt(document.getElementById('barangId').value),
+            tanggal: document.getElementById('tanggal').value,
+            jumlah: parseInt(document.getElementById('jumlah').value)
+        };
+
+        const res = await fetch('/api/barang-keluar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (res.ok) { alert(data.message); window.location.href = '/transaksi'; } else { alert("Gagal: " + data.detail); }
+    });
+
+    window.onload = function() {
+        dapatkanPilihanBarang();
+        document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+    }
+</script>
+</body>
+</html>

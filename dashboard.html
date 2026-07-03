@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Myxolidian</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/style.min.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- NAVBAR UTAMA (Shared) -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-primary" href="/dashboard">Myxolidian</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link active" href="/dashboard">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/barang">Data Barang</a></li>
+                <li class="nav-item"><a class="nav-link" href="/masuk">Barang Masuk</a></li>
+                <li class="nav-item"><a class="nav-link" href="/keluar">Barang Keluar</a></li>
+                <li class="nav-item"><a class="nav-link" href="/transaksi">Riwayat</a></li>
+            </ul>
+            <button class="btn btn-outline-danger btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<!-- KONTEN UTAMA DASHBOARD -->
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold">Dashboard Ringkasan</h2>
+            <p class="text-muted">Selamat datang di Sistem Informasi Inventory LIFO Myxolidian</p>
+        </div>
+    </div>
+
+    <!-- 4 KARTU STATISTIK -->
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase opacity-75">Total Jenis Barang</h6>
+                    <h2 class="card-text fw-bold" id="totalBarang">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase opacity-75">Total Stok Tersedia</h6>
+                    <h2 class="card-text fw-bold" id="totalStok">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase opacity-75">Barang Masuk (Hari Ini)</h6>
+                    <h2 class="card-text fw-bold" id="masukHariIni">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase opacity-75">Barang Keluar (Hari Ini)</h6>
+                    <h2 class="card-text fw-bold" id="keluarHariIni">0</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Proteksi Halaman: Jika belum login, tendang kembali ke halaman login
+    if (localStorage.getItem('isLoggedIn') !== 'true') {
+        window.location.href = '/';
+    }
+
+    // Fungsi Ambil Data Statistik dari Backend
+    async function muatStatistik() {
+        try {
+            const response = await fetch('/api/dashboard-stats');
+            if (response.ok) {
+                const data = await response.json();
+                document.getElementById('totalBarang').textContent = data.total_barang;
+                document.getElementById('totalStok').textContent = data.total_stok;
+                document.getElementById('masukHariIni').textContent = data.masuk_hari_ini;
+                document.getElementById('keluarHariIni').textContent = data.keluar_hari_ini;
+            }
+        } catch (error) {
+            console.error("Gagal memuat statistik dashboard:", error);
+        }
+    }
+
+    // Fungsi Logout
+    function logout() {
+        localStorage.removeItem('isLoggedIn');
+        window.location.href = '/';
+    }
+
+    // Jalankan fungsi saat halaman dibuka
+    window.onload = muatStatistik;
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barang Masuk - Myxolidian</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-primary" href="/dashboard">Myxolidian</a>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/barang">Data Barang</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/masuk">Barang Masuk</a></li>
+                <li class="nav-item"><a class="nav-link" href="/keluar">Barang Keluar</a></li>
+                <li class="nav-item"><a class="nav-link" href="/transaksi">Riwayat</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card shadow p-4">
+        <h3 class="fw-bold mb-4 text-success">Form Barang Masuk</h3>
+        <form id="formMasuk">
+            <div class="mb-3">
+                <label class="form-label">Pilih Barang</label>
+                <select id="barangId" class="form-select" required>
+                    <option value="">-- Memuat data barang... --</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Tanggal Masuk</label>
+                <input type="date" id="tanggal" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Jumlah Masuk</label>
+                <input type="number" id="jumlah" class="form-control" min="1" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Harga Beli per Pcs</label>
+                <input type="number" id="harga" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-success w-100 mt-2">Simpan Transaksi Masuk</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Proteksi Login
+    if (localStorage.getItem('isLoggedIn') !== 'true') window.location.href = '/';
+
+    // Ambil opsi barang dengan proteksi error yang ketat
+    async function dapatkanPilihanBarang() {
+        try {
+            const res = await fetch('/api/barang/');
+            
+            if (!res.ok) {
+                throw new Error(`Server merespons dengan status ${res.status}`);
+            }
+
+            const barang = await res.json();
+            let options = '<option value="">-- Pilih Barang --</option>';
+            
+            // Memastikan data yang diterima berbentuk Array sebelum di-looping
+            if (Array.isArray(barang)) {
+                if (barang.length === 0) {
+                    options = '<option value="">-- Belum ada master barang, buat dahulu! --</option>';
+                } else {
+                    barang.forEach(b => { 
+                        options += `<option value="${b.id}">${b.kode} - ${b.nama}</option>`; 
+                    });
+                }
+            } else {
+                throw new Error("Format data dari server tidak sesuai.");
+            }
+
+            document.getElementById('barangId').innerHTML = options;
+        } catch (error) {
+            console.error("Detail Error:", error);
+            document.getElementById('barangId').innerHTML = `<option value="">Gagal memuat barang: ${error.message}</option>`;
+            alert("Gagal memuat daftar barang. Periksa konsol atau pastikan server backend berjalan.");
+        }
+    }
+
+    // Submit Form
+    document.getElementById('formMasuk').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const payload = {
+                barang_id: parseInt(document.getElementById('barangId').value),
+                tanggal: document.getElementById('tanggal').value,
+                jumlah: parseInt(document.getElementById('jumlah').value),
+                harga: parseInt(document.getElementById('harga').value)
+            };
+
+            const res = await fetch('/api/barang-masuk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) { 
+                alert('Barang masuk sukses dicatat!'); 
+                window.location.href = '/transaksi'; 
+            } else {
+                const errData = await res.json();
+                alert("Gagal menyimpan: " + (errData.detail || "Terjadi kesalahan"));
+            }
+        } catch (error) {
+            alert("Gagal terhubung ke server saat menyimpan transaksi.");
+        }
+    });
+
+    window.onload = function() {
+        dapatkanPilihanBarang();
+        // Set otomatis tanggal hari ini
+        document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+    }
+</script>
+</body>
+</html>
